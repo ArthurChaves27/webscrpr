@@ -1,3 +1,4 @@
+//DIA 2
 async function getData() {
   const url = "https://books.toscrape.com/";
   try {
