@@ -1,3 +1,4 @@
+import * as fs from 'fs';  
 import * as cheerio from 'cheerio';
 
 function replacer(key, value) {
@@ -13,29 +14,43 @@ function replacer(key, value) {
   return value;
 }
 
-const url = new URL("https://books.toscrape.com/catalogue/page-1.html");
+const url = new URL("https://books.toscrape.com/catalogue/");
 
-let html = await fetch(url);
-let text = await html.text();
- 
-const $ = cheerio.load(text);
+async function parseHtml(page){
+  const nUrl = new URL(page,  url);
 
-const data = $.extract({
-  livro: [{
-    selector: 'article.product_pod',
-    value: {
-      nome: {
-        selector: 'h3 a',
-        value: 'title',
+  let html = await fetch(nUrl);
+  let text = await html.text();
+  
+  const $ = cheerio.load(text);
+
+  const data = $.extract({
+    livro: [{
+      selector: 'article.product_pod',
+      value: {
+        nome: {
+          selector: 'h3 a',
+          value: 'title',
+        },
+        preco: 'p.price_color',
+        disponibilidade: 'p.availability',   
+        link: {
+          selector: 'h3 a',
+          value: 'href'
+        }
       },
-      preco: 'p.price_color',
-      disponibilidade: 'p.availability',   
-      link: {
-        selector: 'h3 a',
-        value: 'href'
-      }
-    },
-  }],
-});
+    }],
+  });
 
-console.log(JSON.stringify(data, replacer, 2));
+  const dataJson = JSON.stringify(data, replacer, 2);
+
+  fs.writeFileSync("livros.json", dataJson, {flag: 'a'});
+
+  let nPage = $('.next');
+  if (!nPage) {
+    return;
+  }
+  return parseHtml(nPage);
+}
+
+parseHtml('page-1.html');
