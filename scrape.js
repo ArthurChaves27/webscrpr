@@ -18,14 +18,19 @@ const url = new URL("https://books.toscrape.com/catalogue/");
 
 async function parseHtml(page){
   const nUrl = new URL(page,  url);
-
+  
   let html = await fetch(nUrl);
   let text = await html.text();
   
   const $ = cheerio.load(text);
 
+  let nPage = $('li.next a').prop('href');
+  if (!nPage) {
+    return;
+  }
+  
   const data = $.extract({
-    livro: [{
+    Page: [{
       selector: 'article.product_pod',
       value: {
         nome: {
@@ -44,12 +49,12 @@ async function parseHtml(page){
 
   const dataJson = JSON.stringify(data, replacer, 2);
 
-  fs.writeFileSync("livros.json", dataJson, {flag: 'a'});
+  fs.writeFileSync("livros.json", dataJson, {flag: 'a'}); 
 
-  let nPage = $('.next');
-  if (!nPage) {
-    return;
-  }
+  console.log('Página lida: ' + nPage); 
+
+  await new Promise(r => setTimeout(r, 2000));
+
   return parseHtml(nPage);
 }
 
